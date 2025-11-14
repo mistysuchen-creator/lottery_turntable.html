@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roulette de Tombola Bubble Tea Paris (ID Global)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 使用 Inter 字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* ------------------ 1. 核心布局和居中 (已优化) ------------------ */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fce7f3; /* 柔和的粉色背景，体现奶茶的甜美 */
+            /* 确保内容在整个视口中水平和垂直居中 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh; /* 使用 height: 100vh 确保精确垂直居中 */
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            /* 确保在垂直空间不足时也能滚动 */
+            max-height: 100vh;
+            overflow-y: auto;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #d946ef; /* 奶茶主题色 */
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            color: #6b7280;
+            margin-bottom: 20px;
+        }
+
+        /* ------------------ 2. 转盘样式 ------------------ */
+        .wheel-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin: 0 auto 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            max-width: 100%;
+        }
+
+        /* 指针/指示器 */
+        .pointer {
+            position: absolute;
+            top: -20px; 
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-bottom: 25px solid #ef4444; 
+            z-index: 100;
+        }
+
+        /* 主转盘 */
+        #wheel {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 8px solid #f97316; 
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
+            transition: transform 6s cubic-bezier(0.25, 0.1, 0, 1);
+            overflow: hidden;
+            background-color: #ddd; 
+        }
+
+        /* 转盘中心装饰 */
+        .center-dot {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background-color: #facc15;
+            border: 5px solid #f97316;
+            border-radius: 50%;
+            z-index: 10;
+        }
+
+        /* ------------------ 3. 按钮样式 (居中已保证) ------------------ */
+        #spinButton {
+            /* 确保按钮在容器内居中 */
+            margin-left: auto;
+            margin-right: auto;
+            
+            width: 80%;
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #d946ef, #a855f7);
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.3s;
+            box-shadow: 0 6px #9333ea;
+            margin-top: 20px;
+            touch-action: manipulation; 
+            text-align: center; /* 确保内部文本居中 */
+        }
+
+        #spinButton:hover {
+            background: linear-gradient(135deg, #a855f7, #d946ef);
+        }
+
+        #spinButton:active {
+            transform: translateY(3px);
+            box-shadow: 0 3px #9333ea;
+        }
+        
+        #spinButton:disabled {
+            background: #9ca3af; 
+            box-shadow: 0 6px #6b7280;
+            cursor: not-allowed;
+        }
+
+        /* ------------------ 4. 结果屏幕样式 (Prize Claim Screen) ------------------ */
+        .prize-claim-screen {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-top: 20px;
+            /* 永久锁定状态 */
+            display: none; 
+            border: 4px solid #f59e0b;
+            background: #fffbeb;
+            user-select: none; /* 防止用户意外选中ID */
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- TITRE MIS À JOUR -->
+    <h1>✨ Guchaï Loto ✨</h1>
+    <p class="subtitle">Tentez votre chance pour gagner nos nouvelles créations et des réductions !</p>
+
+    <div id="wheelContainer" class="wheel-container">
+        <!-- 指针 -->
+        <div class="pointer"></div>
+        
+        <!-- 抽奖转盘 (由JS生成 conic-gradient) -->
+        <div id="wheel">
+            <div class="center-dot"></div>
+        </div>
+    </div>
+    
+    <!-- 最终领奖屏幕 (Prize Claim Screen - 兑奖凭证) -->
+    <div id="prizeClaimScreen" class="prize-claim-screen">
+        <h2 class="text-3xl font-extrabold text-amber-600 mb-4">🥳 BRAVO ! VOUS AVEZ GAGNÉ !</h2>
+        <p class="text-gray-700 mb-6">
+            <!-- TEXTE MIS À JOUR -->
+            Présentez cet écran au personnel pour réclamer votre prix :
+            <br>
+            <span class="font-extrabold text-pink-600 text-2xl" id="finalPrizeDisplay"></span>
+        </p>
+        
+        <!-- 抽奖编号显示 -->
+        <div class="p-4 bg-gray-100 rounded-lg mb-6">
+            <p class="text-sm text-gray-500 mb-1">ID de Tirage (Preuve Unique)</p>
+            <span id="spinIdDisplay" class="text-3xl font-mono text-purple-700 font-extrabold tracking-wider"></span>
+        </div>
+        
+    </div>
+
+    <!-- 抽奖按钮 -->
+    <button id="spinButton">🚀 Tentez votre Chance !</button>
+</div>
+
+
+<script type="module">
+    // --- Firebase & Utility Setup ---
+    // 使用用户提供的 12.6.0 版本进行导入
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+    import { getFirestore, doc, runTransaction, setLogLevel } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+    // --- Firebase Configuration (Provided by User) ---
+    const firebaseConfigSettings = {
+        apiKey: "AIzaSyD7i0nxPlBDa4zNfXVdmCn5OIOWRgjWBdU",
+        authDomain: "guchai-13b26.firebaseapp.com",
+        projectId: "guchai-13b26",
+        storageBucket: "guchai-13b26.firebasestorage.app",
+        messagingSenderId: "662883505762",
+        appId: "1:662883505762:web:8e238f57f1713ec1ba233b",
+        measurementId: "G-8NV724RLBC"
+    };
+
+    const appId = firebaseConfigSettings.projectId || 'default-app-id'; // 在外部部署时使用 projectId 作为 App ID
+    const firebaseConfig = firebaseConfigSettings; // 使用新的配置对象
+    let isFirebaseEnabled = false;
+    let app, db, auth;
+    let isAuthReady = false; 
+
+    // 尝试初始化 Firebase (用于唯一ID生成)
+    try {
+        if (firebaseConfig.projectId && firebaseConfig.apiKey !== "YOUR_API_KEY_HERE") {
+            app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+            setLogLevel('debug'); 
+            isFirebaseEnabled = true;
+            console.log("Firebase initialized successfully. Unique ID feature enabled.");
+
+            // 在外部部署中，我们直接使用匿名登录
+            signInAnonymously(auth).then(() => {
+                isAuthReady = true;
+                spinButton.textContent = '🚀 Tentez votre Chance !';
+                console.log("Firebase Anonymous Sign-In successful. User ID:", auth.currentUser?.uid);
+                // 此时可以安全地设置 spinCounterRef
+                spinCounterRef = doc(db, "artifacts", appId, "public", "data", "spin_counter", "global_count");
+            }).catch(error => {
+                console.error("Firebase Anonymous Sign-In Error:", error);
+                isAuthReady = true; // 即使登录失败，也标记为已就绪
+                isFirebaseEnabled = false; // 认证失败，禁用 Firebase 功能，强制使用 DEMO 模式
+                
+                // 检查是否是配置未找到的错误
+                if (error.code && typeof error.code === 'string' && error.code.includes('auth/configuration-not-found')) {
+                    spinButton.textContent = '认证错误: 请开启 Firebase 匿名登录';
+                    console.error("--- 致命错误修复提示 ---: 请前往 Firebase 控制台 > Authentication > 启用匿名登录 (Anonymous sign-in provider)。");
+                } else if (error.code && typeof error.code === 'string' && error.code.includes('auth/unauthorized-domain')) {
+                    spinButton.textContent = '认证错误: 请添加授权域名';
+                } else {
+                    spinButton.textContent = 'Firebase 错误 (退回 DEMO 模式)';
+                }
+            });
+
+        } else {
+            console.warn("Firebase config is missing or invalid. Running in DEMO MODE (no unique ID generation).");
+            isAuthReady = true; // 在 DEMO 模式下，立即标记为就绪
+        }
+    } catch (error) {
+        console.error("Firebase Initialization Error (Critical):", error);
+        isAuthReady = true; // 发生严重错误时，退回到 DEMO 模式
+    }
+    
+    // --- CONSTANTS ---
+    // spinCounterRef 现在在 signInAnonymously 成功后设置，以确保 db 存在。
+    let spinCounterRef = null; 
+
+    let isSpinning = false; 
+    let currentSpinId = "DEMO-001"; // Default ID if Firebase is disabled
+
+    /**
+     * Helper function to format the spin count into a 6-digit string (e.g., 1 -> "000001").
+     * @param {number} num The raw spin count.
+     * @returns {string} The formatted ID string.
+     */
+    function formatId(num) {
+        return String(num).padStart(6, '0');
+    }
+
+    // --- DOM Elements & Constants ---
+    const prizes = [
+        { name: "Bubble Tea Gratuit", color: "#FFD700" }, 
+        { name: "1 Boisson Achetée = 1 Offerte", color: "#FF4500" }, 
+        { name: "Ajouter le topping gratuit", color: "#ADFF2F" }, 
+        { name: "Upgrade gratuit au grand format", color: "#ADD8E6" }, 
+        { name: "10% pour la réduction", color: "#EE82EE" }, 
+        { name: "Rejouer", color: "#FF6347" }, 
+        { name: "30% de Réduction", color: "#4682B4" }, 
+        { name: "Un tampon gratuit sur la carte fidélité", color: "#F08080" }, 
+    ];
+    
+    // --- 加权索引列表 (Weighted Indices) ---
+    // 权重：[免费奶茶(5%), 买一送一(20%), 免费Topping(10%), 升级大杯(10%), 10%折扣(30%), 重玩(5%), 30%折扣(5%), 免费盖章(15%)]
+    const weightedIndices = [
+        0,                 // 5%
+        1, 1, 1, 1,        // 20%
+        2, 2,              // 10%
+        3, 3,              // 10%
+        4, 4, 4, 4, 4, 4,  // 30%
+        5,                 // 5%
+        6,                 // 5%
+        7, 7, 7            // 15%
+    ]; 
+    
+    const wheel = document.getElementById('wheel');
+    const spinButton = document.getElementById('spinButton');
+    const prizeClaimScreen = document.getElementById('prizeClaimScreen');
+    const finalPrizeDisplay = document.getElementById('finalPrizeDisplay');
+    const spinIdDisplay = document.getElementById('spinIdDisplay');
+
+    const segmentAngle = 360 / prizes.length; 
+    let currentRotation = 0; 
+
+    /**
+     * 1. 动态生成转盘的圆锥渐变背景。
+     */
+    function drawWheel() {
+        let gradientStops = [];
+        let startAngle = 0;
+        wheel.innerHTML = '<div class="center-dot"></div>'; 
+
+        prizes.forEach((prize) => {
+            const endAngle = startAngle + segmentAngle;
+            gradientStops.push(`${prize.color} ${startAngle}deg ${endAngle}deg`);
+            startAngle = endAngle;
+        });
+
+        wheel.style.background = `conic-gradient(${gradientStops.join(', ')})`;
+    }
+
+    /**
+     * 2. 抽奖逻辑（获取唯一ID并启动转盘）
+     */
+    async function spinWheel() {
+        if (!isAuthReady) {
+            console.warn("Authentication is not ready. Please wait.");
+            spinButton.textContent = 'Authentification en cours...';
+            return;
+        }
+
+        if (isSpinning || spinButton.disabled) {
+            console.warn("Spinning is in progress or the application is locked.");
+            return;
+        }
+
+        // 重置视觉状态
+        spinButton.style.display = 'block';
+        wheel.style.opacity = '1';
+
+        isSpinning = true;
+        spinButton.disabled = true; 
+        spinButton.textContent = `En cours...`;
+
+        // --- ID Logic (Firebase or Demo) ---
+        if (isFirebaseEnabled && spinCounterRef) { // 检查是否已成功启用并设置了引用
+            spinButton.textContent = `Vérification ID...`;
+            let newSpinCount;
+            try {
+                // FIREBASE TRANSACTION: Get and Increment Unique ID
+                newSpinCount = await runTransaction(db, async (transaction) => {
+                    const countDoc = await transaction.get(spinCounterRef);
+                    let currentCount = 0;
+
+                    if (countDoc.exists()) {
+                        currentCount = countDoc.data().count || 0;
+                    } 
+                    const newCount = currentCount + 1;
+                    // 使用 update 来确保文档存在时才更新，如果不存在，则 set 也会创建它。
+                    transaction.set(spinCounterRef, { count: newCount }, { merge: true });
+                    return newCount;
+                });
+
+                currentSpinId = formatId(newSpinCount);
+                console.log("New Spin ID obtained:", currentSpinId);
+
+            } catch (error) {
+                console.error("Firebase Transaction Failed:", error);
+                // 事务失败，回退到 DEMO ID
+                currentSpinId = "DEMO-RULE-FAIL-" + formatId(Math.floor(Math.random() * 99999) + 1);
+                console.log("Using fallback DEMO ID (Security Rules suspected):", currentSpinId);
+                // 如果是规则问题，则应该提示用户
+                alertMessage("Règles de Sécurité Firestore Erreur", "Une erreur est survenue lors de la mise à jour du compteur. Veuillez vérifier vos règles de sécurité Firestore. (Mode DEMO)", "Fermer");
+            }
+        } else {
+            // DEMO MODE
+            const demoCount = Math.floor(Math.random() * 99999) + 1;
+            currentSpinId = "DEMO-" + formatId(demoCount);
+            console.log("Running in DEMO MODE. Generated ID:", currentSpinId);
+        }
+
+        // 在转动过程中显示 ID，并确认居中
+        spinButton.textContent = `ID du Tirage: ${currentSpinId}`;
+
+        // --- Continue with Spin Logic ---
+        const weightedDrawIndex = Math.floor(Math.random() * weightedIndices.length);
+        const winningIndex = weightedIndices[weightedDrawIndex]; 
+        const winningPrize = prizes[winningIndex];
+
+        // Calculate stop angle and apply rotation
+        const randomMicroAdjustment = (Math.random() * (segmentAngle - 10)) + 5; 
+        const fullSpins = 5; 
+        const targetRotation = 360 - (winningIndex * segmentAngle + randomMicroAdjustment);
+        
+        const newRotation = currentRotation + (fullSpins * 360) + targetRotation;
+        
+        wheel.style.transform = `rotate(${newRotation}deg)`;
+        currentRotation = newRotation; 
+
+        // Handle end of animation
+        wheel.addEventListener('transitionend', () => {
+            handleSpinEnd(winningPrize);
+        }, { once: true });
+    }
+
+    /**
+     * 3. 抽奖结束处理 (Handle Spin End)
+     */
+    function handleSpinEnd(prize) {
+        isSpinning = false;
+        
+        const isTryAgain = prize.name === "Rejouer";
+        
+        if (!isTryAgain) {
+            // 抽中奖品，显示兑奖凭证屏幕并永久锁定
+            finalPrizeDisplay.textContent = prize.name;
+            spinIdDisplay.textContent = currentSpinId; 
+            
+            spinButton.style.display = 'none'; // 隐藏抽奖按钮
+            wheel.style.opacity = '0.3'; // 让转盘变暗
+            prizeClaimScreen.style.display = 'block'; // 显示兑奖屏幕
+            
+            // ** 锁定后，程序不再进行任何操作 **
+            
+        } else {
+            // 抽中重玩 (此时不锁定，允许重玩)
+            alertMessage("Belle tentative !", `Vous avez tiré **${prize.name}**. Rejouez pour plus de chance !`, "Fermer et Rejouer");
+            spinButton.textContent = 'Rejouer !';
+            spinButton.disabled = false; 
+        }
+    }
+    
+    /**
+     * 4. 自定义消息框代替 alert()
+     */
+    function alertMessage(title, message, buttonText) {
+        const modalId = 'customAlertModal';
+        let modal = document.getElementById(modalId);
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = modalId;
+            modal.className = 'fixed inset-0 bg-black bg-opacity-60 flex justify-center items-center z-50 transition-opacity duration-300';
+            modal.innerHTML = `
+                <div class="bg-white p-6 rounded-lg shadow-2xl max-w-sm text-center transform scale-100 transition-transform duration-300">
+                    <h3 class="text-xl font-bold text-red-500 mb-3" id="alertTitle"></h3>
+                    <p class="text-gray-700 mb-4" id="alertMessage"></p>
+                    <button id="alertButton" class="w-full p-2 bg-purple-500 hover:bg-purple-600 text-white font-bold rounded-lg"></button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+        
+        modal.querySelector('#alertTitle').textContent = title;
+        modal.querySelector('#alertMessage').innerHTML = message;
+        const button = modal.querySelector('#alertButton');
+        button.textContent = buttonText;
+        
+        button.onclick = () => {
+            modal.style.opacity = 0;
+            modal.querySelector('div').style.transform = 'scale(0.9)';
+            setTimeout(() => {
+                modal.style.display = 'none';
+                if (buttonText === "Fermer et Rejouer") {
+                    spinButton.disabled = false;
+                }
+            }, 300);
+        };
+        
+        modal.style.display = 'flex';
+        modal.style.opacity = 1;
+        modal.querySelector('div').style.transform = 'scale(1)';
+    }
+
+    // --- Initialization ---
+    function init() {
+        spinButton.addEventListener('click', spinWheel);
+
+        drawWheel(); 
+
+        // 初始化时根据是否启用 Firebase 设置按钮文本
+        if (isFirebaseEnabled && isAuthReady) {
+             spinButton.textContent = '🚀 Tentez votre Chance !';
+        } else if (isFirebaseEnabled && !isAuthReady) {
+             spinButton.textContent = 'Authentification en cours...'; // 等待匿名登录完成
+        } else {
+             spinButton.textContent = 'DEMO MODE: Tentez votre Chance !';
+        }
+
+        // Reset visual state
+        wheel.style.transition = 'none';
+        wheel.style.transform = `rotate(${currentRotation % 360}deg)`; 
+        
+        // 重新应用动画属性
+        setTimeout(() => {
+            wheel.style.transition = 'transform 6s cubic-bezier(0.25, 0.1, 0, 1)';
+        }, 50);
+    }
+    
+    document.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>
